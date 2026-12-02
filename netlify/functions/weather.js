@@ -1,6 +1,6 @@
 exports.handler = async (event) => {
   try {
-    const apiKey = process.env.OPEN_METEO_API_KEY;
+   const apiKey = process.env.OPEN_METEO_KEY;
 
     if (!apiKey) {
       return {
