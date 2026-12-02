@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Home Depot 3 Day Frost Risk</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: rgba(255,255,255,0.96);
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    background: linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
+    color: var(--text);
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 18px; }
+  .hero, .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+  .hero { border-radius: 28px; padding: 22px; margin-bottom: 18px; }
+  .card { border-radius: 24px; padding: 18px; }
+  h1 {
+    margin: 0;
+    font-size: clamp(30px, 5vw, 44px);
+    line-height: 1.03;
+    letter-spacing: -0.02em;
+  }
+  .sub {
+    margin-top: 10px;
+    color: #475569;
+    font-size: 15px;
+    line-height: 1.5;
+    max-width: 980px;
+  }
+  .controls { display: grid; gap: 12px; margin-top: 18px; }
+  .control-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  select, button {
+    font: inherit;
+    border-radius: 16px;
+    padding: 12px 16px;
+    border: 1px solid #cbd5e1;
+    background: white;
+    min-height: 46px;
+  }
+  button {
+    background: #0f172a;
+    color: white;
+    border-color: #0f172a;
+    cursor: pointer;
+    font-weight: 700;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);
+  }
+  button:disabled { opacity: 0.7; cursor: default; }
+  .meta { color: var(--muted); font-size: 13px; line-height: 1.45; }
+  .summary { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+  .pill, .chip, .status {
+    border-radius: 999px;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .chip { text-align: center; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  .top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+  .store {
+    font-size: 34px;
+    font-weight: 800;
+    line-height: 0.95;
+    margin-bottom: 8px;
+    letter-spacing: -0.03em;
+  }
+  .store-meta { color: var(--muted); font-size: 14px; line-height: 1.35; }
+  .status { white-space: nowrap; align-self: center; }
+  .temps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+  .temp-box {
+    border-radius: 20px;
+    padding: 14px 10px;
+    text-align: center;
+    font-weight: 800;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.15);
+  }
+  .temp-label {
+    display: block;
+    font-size: 11px;
+    opacity: .95;
+    margin-bottom: 8px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .temp-value { font-size: 28px; line-height: 1; }
+
+  .red { background:#dc2626; color:white; }
+  .orange { background:#f97316; color:white; }
+  .yellow-dark { background:#e0b800; color:#111827; }
+  .yellow-light { background:#fff3a0; color:#111827; }
+  .green { background:#166534; color:white; }
+  .pending { background:#e2e8f0; color:#334155; }
+
+  .pill.red { background:#fee2e2; color:#b91c1c; }
+  .pill.orange { background:#ffedd5; color:#c2410c; }
+  .pill.yellow-dark { background:#fef08a; color:#854d0e; }
+  .pill.yellow-light { background:#fff7c2; color:#854d0e; }
+  .pill.green { background:#dcfce7; color:#166534; }
+  .pill.slate { background:#e2e8f0; color:#334155; }
+
+  @media (min-width:760px) {
+    .wrap { padding:22px; }
+    .legend { grid-template-columns:repeat(5,max-content); justify-content:start; }
+    .grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  }
+  @media (min-width:1120px) {
+    .grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <h1>Home Depot 3 Day Frost Risk</h1>
+    <div class="controls">
+      <div class="control-row">
+        <select id="areaFilter">
+          <option value="ALL">All Areas</option>
+          <option value="CHI">CHI</option>
+          <option value="MSP">MSP</option>
+          <option value="STL">STL</option>
+          <option value="WIS">WIS</option>
+        </select>
+        <button id="refreshBtn">Refresh</button>
+      </div>
+      <div class="meta" id="statusLine">Ready.</div>
+      <div class="meta" id="updatedLine">Not refreshed yet.</div>
+      <div class="summary" id="summaryLine"></div>
+    </div>
+    <div class="legend">
+      <div class="chip red">≤28° Hard Freeze</div>
+      <div class="chip orange">29–32° Frost Likely</div>
+      <div class="chip yellow-dark">33–36° Frost Risk</div>
+      <div class="chip yellow-light">37–45° Monitor</div>
+      <div class="chip green">&gt;45° No Risk</div>
+    </div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+</div>
+
+<script>
+const STORES = [{"store": 1904, "zip": "60194", "area": "CHI"}, {"store": 1905, "zip": "60561", "area": "CHI"}, {"store": 1916, "zip": "60515", "area": "CHI"}, {"store": 1917, "zip": "60139", "area": "CHI"}, {"store": 1918, "zip": "60540", "area": "CHI"}, {"store": 1919, "zip": "60164", "area": "CHI"}, {"store": 1920, "zip": "60014", "area": "CHI"}, {"store": 1927, "zip": "60067", "area": "CHI"}, {"store": 1928, "zip": "61107", "area": "CHI"}, {"store": 1934, "zip": "60123", "area": "CHI"}, {"store": 1940, "zip": "60102", "area": "CHI"}, {"store": 1942, "zip": "60517", "area": "CHI"}, {"store": 1943, "zip": "60188", "area": "CHI"}, {"store": 1944, "zip": "60041", "area": "CHI"}, {"store": 1948, "zip": "60110", "area": "CHI"}, {"store": 1952, "zip": "60047", "area": "CHI"}, {"store": 1956, "zip": "61115", "area": "CHI"}, {"store": 1964, "zip": "60103", "area": "CHI"}, {"store": 1969, "zip": "60050", "area": "CHI"}, {"store": 1982, "zip": "60181", "area": "CHI"}, {"store": 6701, "zip": "60007", "area": "CHI"}, {"store": 2801, "zip": "55109", "area": "MSP"}, {"store": 2802, "zip": "55432", "area": "MSP"}, {"store": 2803, "zip": "55433", "area": "MSP"}, {"store": 2807, "zip": "55413", "area": "MSP"}, {"store": 2810, "zip": "55125", "area": "MSP"}, {"store": 2813, "zip": "55121", "area": "MSP"}, {"store": 2820, "zip": "55025", "area": "MSP"}, {"store": 2828, "zip": "55449", "area": "MSP"}, {"store": 2843, "zip": "55077", "area": "MSP"}, {"store": 2847, "zip": "55434", "area": "MSP"}, {"store": 4935, "zip": "54016", "area": "MSP"}, {"store": 1851, "zip": "62226", "area": "STL"}, {"store": 1915, "zip": "62301", "area": "STL"}, {"store": 1924, "zip": "62269", "area": "STL"}, {"store": 1973, "zip": "62025", "area": "STL"}, {"store": 1979, "zip": "62959", "area": "STL"}, {"store": 3001, "zip": "65202", "area": "STL"}, {"store": 3002, "zip": "63144", "area": "STL"}, {"store": 3003, "zip": "63044", "area": "STL"}, {"store": 3004, "zip": "63011", "area": "STL"}, {"store": 3007, "zip": "63127", "area": "STL"}, {"store": 3009, "zip": "63376", "area": "STL"}, {"store": 3010, "zip": "63125", "area": "STL"}, {"store": 3011, "zip": "63139", "area": "STL"}, {"store": 3013, "zip": "63136", "area": "STL"}, {"store": 3014, "zip": "63010", "area": "STL"}, {"store": 3015, "zip": "63366", "area": "STL"}, {"store": 3018, "zip": "63011", "area": "STL"}, {"store": 3022, "zip": "63304", "area": "STL"}, {"store": 3025, "zip": "63385", "area": "STL"}, {"store": 3027, "zip": "65065", "area": "STL"}, {"store": 3032, "zip": "63028", "area": "STL"}, {"store": 3033, "zip": "63901", "area": "STL"}, {"store": 3034, "zip": "63033", "area": "STL"}, {"store": 3036, "zip": "63501", "area": "STL"}, {"store": 3037, "zip": "63114", "area": "STL"}, {"store": 6920, "zip": "62002", "area": "STL"}, {"store": 6961, "zip": "62234", "area": "STL"}, {"store": 8430, "zip": "62650", "area": "STL"}, {"store": 8994, "zip": "63005", "area": "STL"}, {"store": 2775, "zip": "49801", "area": "WIS"}, {"store": 4902, "zip": "53227", "area": "WIS"}, {"store": 4903, "zip": "54915", "area": "WIS"}, {"store": 4906, "zip": "53704", "area": "WIS"}, {"store": 4907, "zip": "53132", "area": "WIS"}, {"store": 4909, "zip": "53711", "area": "WIS"}, {"store": 4910, "zip": "53018", "area": "WIS"}, {"store": 4911, "zip": "53546", "area": "WIS"}, {"store": 4912, "zip": "53212", "area": "WIS"}, {"store": 4915, "zip": "54311", "area": "WIS"}, {"store": 4916, "zip": "53147", "area": "WIS"}, {"store": 4918, "zip": "53186", "area": "WIS"}, {"store": 4919, "zip": "53024", "area": "WIS"}, {"store": 4920, "zip": "54303", "area": "WIS"}, {"store": 4921, "zip": "53149", "area": "WIS"}, {"store": 4923, "zip": "53222", "area": "WIS"}, {"store": 4924, "zip": "53044", "area": "WIS"}, {"store": 4925, "zip": "53095", "area": "WIS"}, {"store": 4926, "zip": "53406", "area": "WIS"}, {"store": 4928, "zip": "54915", "area": "WIS"}, {"store": 4929, "zip": "53940", "area": "WIS"}, {"store": 4930, "zip": "54501", "area": "WIS"}, {"store": 4931, "zip": "54401", "area": "WIS"}, {"store": 4940, "zip": "53051", "area": "WIS"}, {"store": 4941, "zip": "53207", "area": "WIS"}, {"store": 4942, "zip": "54494", "area": "WIS"}];
+const LABELS = ['Tonight', 'Tomorrow', 'Day 3'];
+const grid = document.getElementById('grid');
+const statusLine = document.getElementById('statusLine');
+const updatedLine = document.getElementById('updatedLine');
+const summaryLine = document.getElementById('summaryLine');
+const refreshBtn = document.getElementById('refreshBtn');
+const areaFilter = document.getElementById('areaFilter');
+const geocodeCacheKey = 'frost_hourly_overnight_v1';
+let geocodeCache = loadGeocodeCache();
+let forecastMap = {};
+
+function loadGeocodeCache() {
+  try { return JSON.parse(localStorage.getItem(geocodeCacheKey) || '{}'); }
+  catch { return {}; }
+}
+function saveGeocodeCache() { localStorage.setItem(geocodeCacheKey, JSON.stringify(geocodeCache)); }
+
+function getRisk(temp) {
+  if (temp <= 28) return { label: 'Hard Freeze', cls: 'red', order: 1 };
+  if (temp <= 32) return { label: 'Frost Likely', cls: 'orange', order: 2 };
+  if (temp <= 36) return { label: 'Frost Risk', cls: 'yellow-dark', order: 3 };
+  if (temp <= 45) return { label: 'Monitor', cls: 'yellow-light', order: 4 };
+  return { label: 'No Risk', cls: 'green', order: 5 };
+}
+
+function buildSummary(rows) {
+  const counts = { red:0, orange:0, 'yellow-dark':0, 'yellow-light':0, green:0 };
+  rows.forEach(row => { if (row.overall.cls in counts) counts[row.overall.cls] += 1; });
+  summaryLine.innerHTML = `
+    <div class="pill red">Red: ${counts.red}</div>
+    <div class="pill orange">Orange: ${counts.orange}</div>
+    <div class="pill yellow-dark">Dark Yellow: ${counts['yellow-dark']}</div>
+    <div class="pill yellow-light">Light Yellow: ${counts['yellow-light']}</div>
+    <div class="pill green">Green: ${counts.green}</div>
+    <div class="pill slate">Total: ${rows.length}</div>
+  `;
+}
+
+function render() {
+  const area = areaFilter.value;
+  const rows = STORES.filter(s => area === 'ALL' || s.area === area).map(store => {
+    const forecast = forecastMap[store.zip];
+    if (!forecast) {
+      return {
+        ...store,
+        pending: true,
+        minLow: 999,
+        overall: { label: 'Needs refresh', cls: 'pending', order: 6 },
+        displayLows: [null, null, null]
+      };
+    }
+    return { ...store, ...forecast, pending: false, overall: getRisk(forecast.minLow) };
+  }).sort((a,b) => a.overall.order - b.overall.order || a.minLow - b.minLow || a.store - b.store);
+
+  buildSummary(rows.filter(r => !r.pending));
+
+  grid.innerHTML = rows.map(row => {
+    const tempBoxes = row.displayLows.map((temp, i) => {
+      const label = LABELS[i];
+      if (temp === null || temp === undefined) {
+        return `<div class="temp-box pending"><span class="temp-label">${label}</span><div class="temp-value">--</div></div>`;
+      }
+      const risk = getRisk(temp);
+      return `<div class="temp-box ${risk.cls}"><span class="temp-label">${label}</span><div class="temp-value">${temp}°</div></div>`;
+    }).join('');
+    return `
+      <div class="card">
+        <div class="top">
+          <div>
+            <div class="store">${row.store}</div>
+            <div class="store-meta">ZIP ${row.zip} · ${row.area}</div>
+          </div>
+          <div class="status ${row.overall.cls}">${row.overall.label}</div>
+        </div>
+        <div class="temps">${tempBoxes}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function geocodeZip(zip) {
+  if (geocodeCache[zip]) return geocodeCache[zip];
+  const res = await fetch(`https://api.zippopotam.us/us/${zip}`);
+  if (!res.ok) throw new Error(`ZIP lookup failed for ${zip}`);
+  const data = await res.json();
+  const place = data.places?.[0];
+  if (!place) throw new Error(`ZIP not found: ${zip}`);
+  const coords = { latitude: Number(place.latitude), longitude: Number(place.longitude) };
+  geocodeCache[zip] = coords;
+  saveGeocodeCache();
+  return coords;
+}
+
+function chunk(array, size) {
+  const out = [];
+  for (let i = 0; i < array.length; i += size) out.push(array.slice(i, i + size));
+  return out;
+}
+
+async function fetchHourlyChunk(items) {
+  const latitudes = items.map(i => i.latitude).join(',');
+  const longitudes = items.map(i => i.longitude).join(',');
+  const url = `/.netlify/functions/weather?latitude=${latitudes}&longitude=${longitudes}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('Forecast request failed');
+  const data = await res.json();
+  return Array.isArray(data) ? data : [data];
+}
+
+function makeLocalDate(baseDate, hour) {
+  const d = new Date(baseDate);
+  d.setHours(hour, 0, 0, 0);
+  return d;
+}
+
+function minInWindow(times, temps, startMs, endMs) {
+  const values = [];
+  for (let i = 0; i < times.length; i++) {
+    const ms = new Date(times[i]).getTime();
+    if (ms >= startMs && ms <= endMs && temps[i] != null) values.push(temps[i]);
+  }
+  if (!values.length) return null;
+  return Math.min(...values);
+}
+
+function computeOvernightLows(hourlyTimes, hourlyTemps) {
+  const now = new Date();
+  const today18 = makeLocalDate(now, 18);
+  const tonightStart = now.getTime() > today18.getTime() ? now : today18;
+
+  const tomorrowMorning = new Date(tonightStart);
+  tomorrowMorning.setDate(tomorrowMorning.getDate() + 1);
+  tomorrowMorning.setHours(9, 0, 0, 0);
+
+  const tomorrow18 = new Date(tonightStart);
+  tomorrow18.setDate(tomorrow18.getDate() + 1);
+  tomorrow18.setHours(18, 0, 0, 0);
+
+  const day2Morning = new Date(tomorrow18);
+  day2Morning.setDate(day2Morning.getDate() + 1);
+  day2Morning.setHours(9, 0, 0, 0);
+
+  const day3Start = new Date(tomorrow18);
+  day3Start.setDate(day3Start.getDate() + 1);
+  day3Start.setHours(18, 0, 0, 0);
+
+  const day3Morning = new Date(day3Start);
+  day3Morning.setDate(day3Morning.getDate() + 1);
+  day3Morning.setHours(9, 0, 0, 0);
+
+  return [
+    minInWindow(hourlyTimes, hourlyTemps, tonightStart.getTime(), tomorrowMorning.getTime()),
+    minInWindow(hourlyTimes, hourlyTemps, tomorrow18.getTime(), day2Morning.getTime()),
+    minInWindow(hourlyTimes, hourlyTemps, day3Start.getTime(), day3Morning.getTime())
+  ];
+}
+
+async function refreshForecasts() {
+  refreshBtn.disabled = true;
+  statusLine.textContent = 'Resolving ZIP codes...';
+  try {
+    const visibleStores = STORES.filter(s => areaFilter.value === 'ALL' || s.area === areaFilter.value);
+    const uniqueZips = [...new Set(visibleStores.map(s => s.zip))];
+    const coords = await Promise.all(uniqueZips.map(async zip => {
+      const point = await geocodeZip(zip);
+      return { zip, ...point };
+    }));
+
+    statusLine.textContent = 'Pulling hourly forecast...';
+    const coordChunks = chunk(coords, 20);
+    const nextMap = { ...forecastMap };
+
+    for (let idx = 0; idx < coordChunks.length; idx++) {
+      statusLine.textContent = `Pulling hourly forecast... batch ${idx + 1} of ${coordChunks.length}`;
+      const batch = coordChunks[idx];
+      const results = await fetchHourlyChunk(batch);
+
+      for (let i = 0; i < batch.length; i++) {
+        const item = batch[i];
+        const hourly = results[i]?.hourly;
+        const times = hourly?.time;
+        const temps = hourly?.temperature_2m;
+        if (!times || !temps || times.length !== temps.length) {
+          throw new Error(`Missing hourly forecast for ZIP ${item.zip}`);
+        }
+
+        const overnightLows = computeOvernightLows(times, temps);
+        if (overnightLows.some(v => v == null)) {
+          throw new Error(`Could not compute overnight windows for ZIP ${item.zip}`);
+        }
+
+        const adjustedRoundedLows = overnightLows.map(v => Math.round(v - 2));
+        nextMap[item.zip] = {
+          displayLows: adjustedRoundedLows,
+          minLow: Math.min(...adjustedRoundedLows)
+        };
+      }
+    }
+
+    forecastMap = nextMap;
+    render();
+    const now = new Date();
+    statusLine.textContent = 'Refresh complete.';
+    updatedLine.textContent = 'Last refreshed: ' + now.toLocaleString();
+  } catch (err) {
+    console.error(err);
+    statusLine.textContent = 'Refresh failed: ' + err.message;
+  } finally {
+    refreshBtn.disabled = false;
+  }
+}
+
+refreshBtn.addEventListener('click', refreshForecasts);
+areaFilter.addEventListener('change', render);
+render();
+</script>
+</body>
+</html>
